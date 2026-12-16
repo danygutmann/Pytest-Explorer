@@ -29,24 +29,33 @@ authenticate with `docker login ghcr.io` first.
 
 The image contains the application and its default `config/projects.json`; it
 does not contain the configured test projects or their Python environments.
-The paths in that config must also exist inside the container. On the Raspberry
-Pi described below, create a persistent data directory and start the container
-with the project and interpreter paths mounted:
+The paths in that config must also exist inside the container. For example, on
+a Raspberry Pi, save this as `compose.yaml`:
+
+```yaml
+services:
+  pytest-explorer:
+    image: ghcr.io/danygutmann/pytest-explorer:latest
+    container_name: pytest-explorer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      PYTEST_EXPLORER_DATA_DIR: /data
+    volumes:
+      - /opt/pytest-projects:/opt/pytest-projects
+      - /home/pi/ctc_ta_vtc_ngcp_coretura_smoke_test:/home/pi/ctc_ta_vtc_ngcp_coretura_smoke_test
+      - pytest-explorer-data:/data
+
+volumes:
+  pytest-explorer-data:
+```
+
+The mounts match the paths in the default project configuration. Start the
+container with:
 
 ```bash
-sudo mkdir -p /opt/pytest-explorer/data
-sudo chown "$(id -u):$(id -g)" /opt/pytest-explorer/data
-
-docker run -d \
-  --name pytest-explorer \
-  --restart unless-stopped \
-  --user "$(id -u):$(id -g)" \
-  -p 8080:8080 \
-  -e PYTEST_EXPLORER_DATA_DIR=/data \
-  --mount type=bind,src=/opt/pytest-projects,dst=/opt/pytest-projects \
-  --mount type=bind,src=/home/pi/ctc_ta_vtc_ngcp_coretura_smoke_test,dst=/home/pi/ctc_ta_vtc_ngcp_coretura_smoke_test \
-  --mount type=bind,src=/opt/pytest-explorer/data,dst=/data \
-  ghcr.io/danygutmann/pytest-explorer:latest
+docker compose up -d
 ```
 
 The configured interpreter and its dependencies must be usable inside the
